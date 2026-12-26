@@ -16,7 +16,6 @@ const Profile = () => {
   const [handles, setHandles] = useState({
     codeforces: '',
     leetcode: '',
-    codechef: '',
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -28,7 +27,6 @@ const Profile = () => {
       setHandles({
         codeforces: user.platformHandles.codeforces || '',
         leetcode: user.platformHandles.leetcode || '',
-        codechef: user.platformHandles.codechef || '',
       });
     }
   }, [user]);
@@ -59,8 +57,11 @@ const Profile = () => {
     setIsSyncing(true);
     setMessage('');
     try {
-      await syncStats();
-      setMessage({ type: 'success', text: 'Stats synced successfully!' });
+      const { platformStats } = await syncStats();
+      const failed = platformStats?.codeforces?.error || platformStats?.leetcode?.error;
+      setMessage(failed
+        ? { type: 'error', text: 'Some ratings could not be updated.' }
+        : { type: 'success', text: 'Stats synced successfully!' });
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {
       console.error(error);
@@ -75,7 +76,7 @@ const Profile = () => {
     try {
       const userTimezone = user?.timezone || 'UTC';
       return dayjs(dateString).tz(userTimezone).format('MMM D, YYYY h:mm A');
-    } catch (e) {
+    } catch {
       return dayjs(dateString).format('MMM D, YYYY h:mm A');
     }
   };
@@ -189,18 +190,6 @@ const Profile = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-stone-700">CodeChef</label>
-                  <input
-                    type="text"
-                    name="codechef"
-                    value={handles.codechef}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-2.5 bg-[#FDFBF7] border border-[#EBE6DD] rounded-xl text-stone-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 transition-all"
-                    placeholder="e.g. genady"
-                  />
-                </div>
-
                 <button
                   type="submit"
                   disabled={isSaving}
@@ -239,11 +228,12 @@ const Profile = () => {
                 )}
               </div>
 
-              {stats.codeforces?.error ? (
+              {stats.codeforces?.error && (
                 <div className="bg-red-50 text-red-600 text-sm p-4 rounded-xl border border-red-100">
                   {stats.codeforces.error}
                 </div>
-              ) : stats.codeforces ? (
+              )}
+              {stats.codeforces?.lastSyncedAt ? (
                 <div className="grid grid-cols-3 gap-4 mt-2">
                   <div className="bg-[#FDFBF7] p-4 rounded-xl border border-[#EBE6DD] flex flex-col justify-center">
                     <span className="block text-xs text-stone-500 font-medium mb-1">Current Rating</span>
@@ -286,11 +276,12 @@ const Profile = () => {
                 )}
               </div>
 
-              {stats.leetcode?.error ? (
+              {stats.leetcode?.error && (
                 <div className="bg-red-50 text-red-600 text-sm p-4 rounded-xl border border-red-100">
                   {stats.leetcode.error}
                 </div>
-              ) : stats.leetcode ? (
+              )}
+              {stats.leetcode?.lastSyncedAt ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
                   <div className="bg-[#FDFBF7] p-4 rounded-xl border border-[#EBE6DD] md:col-span-1 flex flex-col justify-center">
                     <span className="block text-xs text-stone-500 font-medium mb-1">Contest Rating</span>
@@ -323,29 +314,6 @@ const Profile = () => {
                   {user?.platformHandles?.leetcode ? 'Click "Sync Now" to fetch stats' : 'Link your handle to see stats'}
                 </div>
               )}
-            </div>
-
-            {/* CodeChef Stats */}
-            <div className="bg-white border border-[#EBE6DD] rounded-2xl p-6 shadow-sm flex flex-col justify-between opacity-75">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-stone-200 flex items-center justify-center">
-                    <span className="font-bold text-stone-600 text-lg">CC</span>
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-stone-800 text-lg">CodeChef</h3>
-                    {user?.platformHandles?.codechef ? (
-                      <span className="text-sm text-stone-500">@{user.platformHandles.codechef}</span>
-                    ) : (
-                      <span className="text-sm text-stone-400">Not linked</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-stone-50 text-stone-500 text-sm p-4 rounded-xl border border-[#EBE6DD]">
-                {stats.codechef?.error ? stats.codechef.error : 'CodeChef sync is coming soon.'}
-              </div>
             </div>
 
           </div>

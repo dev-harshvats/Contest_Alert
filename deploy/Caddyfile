@@ -1,0 +1,11 @@
+contests.example.com {
+    @backend path /api /api/* /socket.io /socket.io/*
+    handle @backend {
+        reverse_proxy 127.0.0.1:5001
+    }
+    handle {
+        root * /opt/contest-alert/client/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

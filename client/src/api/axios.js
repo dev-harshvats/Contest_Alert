@@ -17,6 +17,8 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+let refreshing;
+
 // Response interceptor to handle 401s and refresh token
 api.interceptors.response.use(
   (response) => response,
@@ -24,14 +26,14 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     
     // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest._retry &&
+        !['/auth/login', '/auth/register'].includes(originalRequest.url)) {
       originalRequest._retry = true;
       try {
-        const refreshUrl = import.meta.env.VITE_API_URL 
-          ? `${import.meta.env.VITE_API_URL}/auth/refresh`
-          : '/api/auth/refresh';
-          
-        const { data } = await axios.post(refreshUrl, {}, { withCredentials: true });
+        refreshing ??= axios.post('/auth/refresh', {}, {
+          baseURL: api.defaults.baseURL, withCredentials: true,
+        }).finally(() => { refreshing = null; });
+        const { data } = await refreshing;
         localStorage.setItem('accessToken', data.token);
         originalRequest.headers.Authorization = `Bearer ${data.token}`;
         return api(originalRequest);

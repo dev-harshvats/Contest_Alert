@@ -1,46 +1,21 @@
 const { syncCodeforces } = require('./codeforcesSync');
 const { syncLeetCode } = require('./leetcodeSync');
 
-/**
- * Sync all supported platforms for a given user
- * @param {Object} user - The mongoose User document
- * @returns {Object} updated platformStats
- */
-const syncUserPlatforms = async (user) => {
-  const handles = user.platformHandles || {};
-  const stats = user.platformStats || {};
-  const now = new Date();
-
-  // Sync Codeforces
-  if (handles.codeforces) {
-    const cfStats = await syncCodeforces(handles.codeforces);
-    stats.codeforces = { ...cfStats, lastSyncedAt: now };
-  } else {
-    stats.codeforces = undefined; // clear if handle removed
+async function syncUserPlatforms(user) {
+  for (const [platform, fetchStats] of Object.entries({
+    codeforces: syncCodeforces, leetcode: syncLeetCode,
+  })) {
+    const handle = user.platformHandles[platform];
+    if (!handle) continue;
+    const result = await fetchStats(handle);
+    if (result.error) {
+      // Keep the rating and timestamp from the last successful sync.
+      user.set(`platformStats.${platform}.error`, result.error);
+    } else {
+      user.platformStats[platform] = { ...result, lastSyncedAt: new Date() };
+    }
   }
-
-  // Sync LeetCode
-  if (handles.leetcode) {
-    const lcStats = await syncLeetCode(handles.leetcode);
-    stats.leetcode = { ...lcStats, lastSyncedAt: now };
-  } else {
-    stats.leetcode = undefined;
-  }
-
-  // CodeChef is a placeholder since they don't have a stable public API
-  if (handles.codechef) {
-    stats.codechef = {
-      error: 'CodeChef sync not yet implemented',
-      lastSyncedAt: now,
-    };
-  } else {
-    stats.codechef = undefined;
-  }
-
-  user.platformStats = stats;
-  
-  // Note: we don't save() the user here, the caller handles saving
-  return stats;
-};
+  return user.platformStats;
+}
 
 module.exports = { syncUserPlatforms };

@@ -6,10 +6,15 @@ const timezone = require('dayjs/plugin/timezone');
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
+const smtpPort = Number(process.env.SMTP_PORT || 2525);
+const transport = process.env.SMTP_HOST
+  ? { host: process.env.SMTP_HOST, port: smtpPort, secure: smtpPort === 465, requireTLS: true }
+  : { service: 'gmail' };
+
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  ...transport,
   auth: {
-    user: process.env.EMAIL_USER,
+    user: process.env.SMTP_USER || process.env.EMAIL_USER,
     pass: process.env.EMAIL_APP_PASSWORD,
   },
 });
@@ -31,7 +36,7 @@ const sendContestReminder = async (user, contest, reminderTime) => {
     const localStartTime = dayjs(contest.startTime).tz(userTimezone);
     
     const dateFormatted = localStartTime.format('dddd, MMMM D, YYYY');
-    const timeFormatted = localStartTime.format('h:mm A z');
+    const timeFormatted = localStartTime.format('h:mm A Z');
     
     let reminderText = '';
     if (reminderTime === 60) reminderText = 'in 1 hour';
@@ -66,7 +71,15 @@ const sendContestReminder = async (user, contest, reminderTime) => {
       `,
     };
 
-    await transporter.sendMail(mailOptions);
+    try {
+      await transporter.sendMail(mailOptions);
+    } catch (error) {
+      // Only an explicit temporary SMTP rejection is safe to retry.
+      if (!(error.responseCode >= 400 && error.responseCode < 500)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      if (contest.startTime <= Date.now()) return false;
+      await transporter.sendMail(mailOptions);
+    }
     return true;
   } catch (error) {
     console.error(`Failed to send email to ${user.email}:`, error);

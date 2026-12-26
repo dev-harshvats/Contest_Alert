@@ -44,18 +44,21 @@ const updatePreferences = async (req, res) => {
  */
 const updateHandles = async (req, res) => {
   try {
-    const { codeforces, leetcode, codechef } = req.body;
 
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    user.platformHandles = {
-      codeforces: codeforces !== undefined ? codeforces : user.platformHandles.codeforces,
-      leetcode: leetcode !== undefined ? leetcode : user.platformHandles.leetcode,
-      codechef: codechef !== undefined ? codechef : user.platformHandles.codechef,
-    };
+    for (const platform of ['codeforces', 'leetcode']) {
+      const handle = req.body[platform];
+      if (handle === undefined) continue;
+      if (typeof handle !== 'string') return res.status(400).json({ message: 'Invalid handle' });
+      if (user.platformHandles[platform] !== handle.trim()) {
+        user.platformHandles[platform] = handle.trim();
+        user.platformStats[platform] = undefined;
+      }
+    }
 
     await user.save();
 

@@ -12,7 +12,6 @@ const defineProfileSyncJob = () => {
         $or: [
           { 'platformHandles.codeforces': { $exists: true, $ne: '' } },
           { 'platformHandles.leetcode': { $exists: true, $ne: '' } },
-          { 'platformHandles.codechef': { $exists: true, $ne: '' } },
         ]
       });
 

@@ -1,5 +1,4 @@
 const Contest = require('../models/Contest');
-const { runContestIngestion } = require('../services/ingestionService');
 
 // @desc    Get upcoming contests
 // @route   GET /api/contests
@@ -17,20 +16,4 @@ const getUpcomingContests = async (req, res) => {
   }
 };
 
-// @desc    Force a contest ingestion (for testing Socket.io)
-// @route   GET /api/contests/test-ingest
-// @access  Public
-const testIngest = async (req, res) => {
-  try {
-    // Run asynchronously so we can return immediate response
-    runContestIngestion().catch(console.error);
-    res.json({ message: 'Ingestion started! Check your dashboard for the realtime update.' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server Error' });
-  }
-};
-
-module.exports = {
-  getUpcomingContests,
-  testIngest,
-};
+module.exports = { getUpcomingContests };

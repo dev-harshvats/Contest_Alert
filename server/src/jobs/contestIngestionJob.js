@@ -17,14 +17,6 @@ const defineContestIngestionJob = () => {
 
   console.log('[Agenda] Defined "ingest-contests" job.');
 
-  // Run immediately upon startup to fetch initial data (useful in development)
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('[Agenda] Running initial contest ingestion on startup...');
-    // Add a slight delay to ensure DB and Agenda are fully connected
-    setTimeout(() => {
-      runContestIngestion().catch(err => console.error(err));
-    }, 2000);
-  }
 };
 
 module.exports = defineContestIngestionJob;

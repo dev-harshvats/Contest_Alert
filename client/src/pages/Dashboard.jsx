@@ -14,10 +14,9 @@ const Dashboard = () => {
 
   useEffect(() => {
     // Connect to the backend Socket.io server
-    const socketUrl = import.meta.env.VITE_API_URL 
-      ? import.meta.env.VITE_API_URL.replace('/api', '')
-      : 'http://localhost:5001';
-      
+    const socketUrl = import.meta.env.VITE_API_URL
+      ? new URL(import.meta.env.VITE_API_URL, window.location.origin).origin
+      : window.location.origin;
     const socket = io(socketUrl);
 
     socket.on('contestsUpdated', () => {

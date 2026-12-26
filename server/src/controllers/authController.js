@@ -25,6 +25,7 @@ const registerUser = async (req, res) => {
         _id: user._id,
         email: user.email,
         platformHandles: user.platformHandles,
+        platformStats: user.platformStats,
         notificationPreferences: user.notificationPreferences,
         timezone: user.timezone,
         token: accessToken,
@@ -55,6 +56,7 @@ const loginUser = async (req, res) => {
         _id: user._id,
         email: user.email,
         platformHandles: user.platformHandles,
+        platformStats: user.platformStats,
         notificationPreferences: user.notificationPreferences,
         timezone: user.timezone,
         token: accessToken,
@@ -113,6 +115,7 @@ const getUserProfile = async (req, res) => {
       _id: user._id,
       email: user.email,
       platformHandles: user.platformHandles,
+      platformStats: user.platformStats,
       notificationPreferences: user.notificationPreferences,
       timezone: user.timezone,
     });

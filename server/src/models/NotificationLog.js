@@ -23,8 +23,8 @@ const notificationLogSchema = new mongoose.Schema({
   status: {
     type: String,
     required: true,
-    enum: ['sent', 'failed'],
-    default: 'sent',
+    enum: ['sending', 'sent', 'failed'],
+    default: 'sending',
   },
   errorDetail: {
     type: String,
